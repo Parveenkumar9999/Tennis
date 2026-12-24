@@ -42,22 +42,46 @@ export function generateReceiptPDF(data: ReceiptPdfPayload): Promise<{ fullPath:
 
     doc.pipe(stream);
 
-    doc.rect(0, 0, doc.page.width, 120).fill('#060D1A');
-    doc.circle(74, 60, 26).lineWidth(3).stroke('#9AE600');
-    doc.fillColor('#9AE600').fontSize(14).font('Helvetica-Bold').text('PA', 63, 54);
+    // Dark championship header banner
+    doc.rect(0, 0, doc.page.width, 132).fill('#060D1A');
+    // Optic-lime accent bar at bottom of header
+    doc.rect(0, 128, doc.page.width, 4).fill('#9AE600');
+
+    // PRO ACE Vector Logo (curved lime swoosh arcs + tennis ball + racquet mark)
+    doc.save();
+    // Outer curved optic-lime swoosh
+    doc.lineWidth(4.2).strokeColor('#9AE600').lineCap('round');
+    doc.moveTo(46, 92).bezierCurveTo(38, 42, 68, 22, 108, 30).stroke();
+    // Inner subtle lime swoosh
+    doc.lineWidth(2.2).strokeColor('#BEF264');
+    doc.moveTo(54, 96).bezierCurveTo(48, 56, 72, 36, 108, 42).stroke();
+    // Glowing tennis ball circle
+    doc.circle(78, 66, 20).fill('#A3E635');
+    doc.circle(78, 66, 20).lineWidth(1.5).strokeColor('#060D1A').stroke();
+    // Tennis ball seams
+    doc.lineWidth(1.6).strokeColor('#FFFFFF');
+    doc.moveTo(64, 52).quadraticCurveTo(76, 66, 64, 80).stroke();
+    doc.moveTo(92, 52).quadraticCurveTo(80, 66, 92, 80).stroke();
+    // Mini PA badge beneath ball
+    doc.fillColor('#9AE600').fontSize(7.5).font('Helvetica-Bold').text('EST. PRO ACE', 51, 96, { width: 56, align: 'center' });
+    doc.restore();
 
     const academyName = process.env.ACADEMY_NAME || 'PRO ACE TENNIS ACADEMY';
     const academyAddress = process.env.ACADEMY_ADDRESS || 'Microtech Greenburg, Sector 86, Gurugram, Haryana';
-    const academyPhone = process.env.ACADEMY_PHONE || '+91 8506077343';
-    const academyUpi = process.env.ACADEMY_UPI_ID || '8506077343@fam';
+    const academyPhone = process.env.ACADEMY_PHONE || '+91 99117 47408';
+    const academyUpi = process.env.ACADEMY_UPI_ID || '';
 
-    doc.fillColor('#FFFFFF').fontSize(22).font('Helvetica-Bold').text(academyName, 118, 34);
-    doc.fillColor('#9AE600').fontSize(10).font('Helvetica-Bold').text('OFFICIAL VERIFIED PAYMENT RECEIPT', 118, 63);
-    doc.fillColor('#CBD5E1').fontSize(9).font('Helvetica').text(academyAddress, 118, 80);
-    doc.text(`Phone: ${academyPhone}  |  UPI: ${academyUpi}`, 118, 94);
+    doc.fillColor('#FFFFFF').fontSize(21).font('Helvetica-Bold').text(academyName, 122, 32);
+    doc.fillColor('#9AE600').fontSize(10).font('Helvetica-Bold').text('PLAY  •  TRAIN  •  EXCEL   |   OFFICIAL VERIFIED RECEIPT', 122, 60);
+    doc.fillColor('#CBD5E1').fontSize(9).font('Helvetica').text(academyAddress, 122, 79);
+    doc.text(
+      academyUpi ? `Phone / WhatsApp: ${academyPhone}   |   UPI: ${academyUpi}` : `Phone / WhatsApp: ${academyPhone}`,
+      122,
+      95
+    );
 
-    doc.fillColor('#0F172A').fontSize(13).font('Helvetica-Bold').text('PAYMENT RECEIPT DETAILS', 50, 148);
-    doc.moveTo(50, 168).lineTo(545, 168).strokeColor('#9AE600').lineWidth(2).stroke();
+    doc.fillColor('#0F172A').fontSize(13).font('Helvetica-Bold').text('PAYMENT RECEIPT DETAILS', 50, 152);
+    doc.moveTo(50, 172).lineTo(545, 172).strokeColor('#9AE600').lineWidth(2).stroke();
 
     const rows: Array<[string, string]> = [
       ['Receipt Number', data.receipt_number],

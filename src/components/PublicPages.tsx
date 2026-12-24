@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Lock, LogIn, Mail, MapPin, Phone, Star, Upload, User as UserIcon, UserPlus, Zap } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, LogIn, Mail, MapPin, Phone, Star, Upload, User as UserIcon, UserPlus, Zap } from 'lucide-react';
 import { apiRequest, formatINR, formatTime12h } from '../api.ts';
 import type { AppRoute, PublicOverview, User } from '../types.ts';
 import { CoachFlipCard } from './CoachFlipCard.tsx';
@@ -103,7 +103,7 @@ export const HomePage: React.FC<CommonProps> = ({ overview, onNavigate, onCoachL
             </h2>
           </div>
           <p className="text-xs text-slate-400 font-mono">
-            Pay via UPI: {overview.academyUpi} · Instant PDF receipt
+            {overview.academyUpi ? `Pay via UPI: ${overview.academyUpi} · Instant PDF receipt` : 'Instant verified PDF receipt'}
           </p>
         </div>
 
@@ -211,14 +211,6 @@ export const HomePage: React.FC<CommonProps> = ({ overview, onNavigate, onCoachL
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => onNavigate('register-coach')}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#9AE600] hover:text-[#9AE600]"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Coach Register
-            </button>
-            <button
-              type="button"
               onClick={() => onNavigate('register-student')}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#9AE600] px-3.5 py-2 text-xs font-bold text-[#060D1A] transition-colors hover:bg-[#b0f71e]"
             >
@@ -274,7 +266,7 @@ export const HomePage: React.FC<CommonProps> = ({ overview, onNavigate, onCoachL
 
             <div className="rounded-xl border border-white/10 bg-[#0B1526] p-5">
               {(overview.students || []).length > 0 ? (
-                <div className="divide-y divide-white/10">
+                <div className="max-h-[460px] divide-y divide-white/10 overflow-y-auto pr-1">
                   {(overview.students || []).map((st) => {
                     const initials = st.full_name
                       .split(/\s+/)
@@ -337,15 +329,24 @@ export const HomePage: React.FC<CommonProps> = ({ overview, onNavigate, onCoachL
                 All batches
               </button>
             </div>
-            <div className="mt-6 divide-y divide-white/10 border-y border-white/10">
+            <div className="mt-6 grid gap-3.5 sm:grid-cols-2">
               {overview.slots.map((slot) => (
-                <div key={slot.id} className="py-3.5">
-                  <div className="font-medium text-white">{slot.title}</div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
-                    <span className="font-mono tabular-nums text-[#9AE600]">
-                      {formatTime12h(slot.start_time)} – {formatTime12h(slot.end_time)}
-                    </span>
-                    <span className="text-slate-400">{slot.available_days}</span>
+                <div
+                  key={slot.id}
+                  className="rounded-lg border border-white/10 bg-[#0B1526] p-4 transition-colors hover:border-[#9AE600]/45"
+                >
+                  <h3 className="font-display text-xl font-bold text-white">{slot.title}</h3>
+                  <div className="mt-3 space-y-2 border-t border-white/10 pt-3 text-xs">
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                      <span className="text-slate-400">Training Time</span>
+                      <span className="font-mono font-semibold tabular-nums text-[#9AE600]">
+                        {formatTime12h(slot.start_time)} – {formatTime12h(slot.end_time)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                      <span className="text-slate-400">Training Days</span>
+                      <span className="font-medium text-slate-200">{slot.available_days}</span>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -507,14 +508,6 @@ export const CoachesPublicPage: React.FC<CommonProps> = ({ overview, onNavigate,
             <LogIn className="h-4 w-4" />
             Coach Login
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('register-coach')}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-[#9AE600] px-4 py-2.5 text-sm font-bold text-[#060D1A] transition-colors hover:bg-[#b0f71e]"
-          >
-            <UserPlus className="h-4 w-4" />
-            Register as Coach
-          </button>
         </div>
       </div>
 
@@ -671,7 +664,7 @@ export const ContactPage: React.FC<CommonProps> = ({ onNavigate, onNotify }) => 
           <div className="mt-8 space-y-4 text-sm text-slate-300">
             <div className="flex items-center gap-3">
               <Phone className="h-4 w-4 text-[#9AE600]" />
-              <span className="font-mono">+91 8506077343</span>
+              <span className="font-mono">+91 99117 47408</span>
             </div>
             <div className="flex items-center gap-3">
               <Mail className="h-4 w-4 text-[#9AE600]" />
@@ -681,9 +674,6 @@ export const ContactPage: React.FC<CommonProps> = ({ onNavigate, onNotify }) => 
               <MapPin className="h-4 w-4 text-[#9AE600]" />
               <span>Microtech Greenburg, Sector 86, Gurugram, Haryana</span>
             </div>
-            <p className="pt-2 font-mono text-xs text-slate-400">
-              Official Academy UPI ID: <span className="text-[#9AE600]">8506077343@fam</span>
-            </p>
           </div>
         </div>
 
@@ -758,6 +748,7 @@ export const LoginPage: React.FC<Omit<AuthProps, 'overview'> & { prefillIdentifi
 }) => {
   const [identifier, setIdentifier] = useState(prefillIdentifier || '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -873,13 +864,20 @@ export const LoginPage: React.FC<Omit<AuthProps, 'overview'> & { prefillIdentifi
               <div className="relative">
                 <input
                   required
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
                   className="w-full rounded-full border border-white/15 bg-[#151718] px-5 py-3.5 pr-12 text-sm text-white placeholder-slate-500 outline-none transition-colors focus:border-[#C4FF0E]"
                 />
-                <Lock className="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-1/2 right-4 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 
@@ -892,51 +890,20 @@ export const LoginPage: React.FC<Omit<AuthProps, 'overview'> & { prefillIdentifi
             </button>
           </form>
 
-          {/* Quick-Select Account Pills */}
-          <div className="mt-8 border-t border-white/10 pt-6">
-            <div className="mb-3 text-xs font-semibold text-white">Quick Account Select</div>
-            <div className="flex flex-wrap gap-2.5">
-              {[
-                ['Parveen Kumar', 'parveendeveloper1@gmail.com'],
-                ['Vinod Coach', 'vinod@proacetennis.com'],
-                ['Aarav Student', 'aarav.sharma@gmail.com'],
-              ].map(([label, mail]) => {
-                const active = identifier.toLowerCase() === mail.toLowerCase();
-                return (
-                  <button
-                    key={mail}
-                    type="button"
-                    onClick={() => setIdentifier(mail)}
-                    className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-[#C4FF0E] bg-[#C4FF0E] text-[#0B0D0E]'
-                        : 'border-white/15 bg-[#151718] text-slate-200 hover:border-[#C4FF0E]/60 hover:text-white'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-[11px] text-slate-500">
-              Default password for seeded accounts: <span className="font-mono text-slate-300">ProAce@2025</span>
-            </p>
-          </div>
-
           <div className="mt-7 flex flex-wrap justify-between gap-2 text-xs text-slate-400">
             <button
               type="button"
               onClick={() => onNavigate('register-student')}
               className="cursor-pointer font-medium text-[#C4FF0E] hover:underline"
             >
-              Student Registration
+              New Student Registration
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('register-coach')}
-              className="cursor-pointer font-medium text-[#C4FF0E] hover:underline"
+              onClick={() => onNavigate('contact')}
+              className="cursor-pointer font-medium text-slate-300 hover:text-white hover:underline"
             >
-              Coach Registration
+              Need Help? Contact Admin
             </button>
           </div>
         </div>

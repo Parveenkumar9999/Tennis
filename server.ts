@@ -23,7 +23,7 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT || 3000);
 const PAYMENT_MODE = process.env.PAYMENT_MODE || 'sandbox';
-const ACADEMY_UPI = process.env.ACADEMY_UPI_ID || '8506077343@fam';
+const ACADEMY_UPI = process.env.ACADEMY_UPI_ID || '';
 const RZP_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_sandbox';
 const RZP_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || crypto.randomBytes(32).toString('hex');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -502,107 +502,9 @@ async function startServer() {
     });
   });
 
-  app.post('/api/auth/register-coach', (req, res) => {
-    const {
-      full_name,
-      mobile,
-      email,
-      password,
-      specialization,
-      experience_years,
-      age,
-      post,
-      certification,
-      bio,
-      photo_url,
-    } = req.body || {};
-    if (!full_name || !mobile || !email || !password || String(password).length < 6) {
-      res.status(400).json({ error: 'Full name, mobile, email, and password (min 6 chars) are required.' });
-      return;
-    }
-    const db = getDb();
-    const emailClean = String(email).trim().toLowerCase();
-    if (db.users.some((u) => u.email.toLowerCase() === emailClean)) {
-      res.status(409).json({ error: 'Email is already registered.' });
-      return;
-    }
-    const parsedAge = Number(age);
-    const safeAge = Number.isFinite(parsedAge) && parsedAge >= 16 && parsedAge <= 80 ? Math.round(parsedAge) : 28;
-    const parsedExp = Number(experience_years);
-    const safeExp = Number.isFinite(parsedExp) && parsedExp >= 0 && parsedExp <= 60 ? Math.round(parsedExp) : 1;
-    const safePost = post ? String(post).trim().slice(0, 60) : 'Tennis Coach';
-    const now = new Date().toISOString();
-    const userId = nextId(db.users);
-    const coachUid = `COACH-${String(db.coaches.length + 1).padStart(3, '0')}`;
-    const coachCode = `C-${String(full_name).trim().split(' ')[0].toUpperCase()}-${db.coaches.length + 1}`;
-
-    db.users.push({
-      id: userId,
-      account_uid: coachUid,
-      full_name: String(full_name).trim(),
-      email: emailClean,
-      mobile: String(mobile).trim(),
-      password_hash: hashPassword(String(password)),
-      role: 'coach',
-      permissions: {
-        view_assigned_students: true,
-        manage_slots: true,
-        mark_attendance: true,
-        view_payments: false,
-      },
-      is_active: 1,
-      last_login: now,
-      created_at: now,
-      updated_at: now,
-    });
-
-    const coachId = nextId(db.coaches);
-    db.coaches.push({
-      id: coachId,
-      user_id: userId,
-      coach_code: coachCode,
-      is_head_coach: 0,
-      specialization: specialization ? String(specialization).trim().slice(0, 120) : 'Tennis Coaching',
-      experience_years: safeExp,
-      age: safeAge,
-      post: safePost,
-      certification: certification ? String(certification).trim().slice(0, 120) : 'Certified Tennis Coach',
-      can_view_payments: 0,
-      status: 'ACTIVE',
-      created_at: now,
-    });
-
-    db.coach_profiles.push({
-      id: nextId(db.coach_profiles),
-      coach_id: coachId,
-      gmail: emailClean,
-      contact_number: String(mobile).trim(),
-      bio: bio ? String(bio).slice(0, 600) : '',
-      achievements: '',
-      photo_url: sanitizeImageUrl(photo_url),
-      address: 'Microtech Greenburg, Sector 86, Gurugram, Haryana',
-      updated_at: now,
-    });
-
-    saveDb();
-    notifyAdmins('New Coach Registration', `Coach ${full_name} (${coachCode}) joined.`, 'REGISTRATION');
-    logActivity({
-      userId,
-      actorName: String(full_name),
-      actorRole: 'coach',
-      action: 'COACH_REGISTERED',
-      entityType: 'coaches',
-      entityId: coachId,
-      details: `Coach ${coachCode} registered.`,
-      ip: req.ip,
-    });
-
-    const token = signToken({ id: userId, role: 'coach', account_uid: coachUid });
-    res.status(201).json({
-      message: 'Coach account created successfully',
-      coach_code: coachCode,
-      token,
-      user: buildAuthedUser(userId),
+  app.post('/api/auth/register-coach', (_req, res) => {
+    res.status(403).json({
+      error: 'Self coach registration is disabled. Head Coach Parveen Kumar adds coaches from the Admin Panel.',
     });
   });
 
@@ -785,7 +687,10 @@ async function startServer() {
     const {
       full_name,
       contact_number,
+      mobile,
       gmail,
+      email,
+      coach_code,
       specialization,
       experience_years,
       age,
@@ -795,10 +700,39 @@ async function startServer() {
       achievements,
       address,
       photo_url,
+      status,
+      can_view_payments,
+      new_password,
     } = req.body || {};
-    if (full_name && req.user!.role === 'super_admin') u.full_name = String(full_name).trim();
-    if (contact_number) u.mobile = String(contact_number).trim();
-    if (specialization) c.specialization = String(specialization).trim();
+
+    const phoneVal = contact_number ?? mobile;
+    const mailVal = gmail ?? email;
+
+    if (req.user!.role === 'super_admin') {
+      if (full_name) u.full_name = String(full_name).trim();
+      if (coach_code && String(coach_code).trim()) c.coach_code = String(coach_code).trim().slice(0, 30);
+      if (mailVal && String(mailVal).trim()) {
+        const cleanEmail = String(mailVal).trim().toLowerCase();
+        const clash = db.users.some((x) => x.id !== u.id && x.email.toLowerCase() === cleanEmail);
+        if (!clash) u.email = cleanEmail;
+      }
+      if (status && ['ACTIVE', 'INACTIVE'].includes(status)) {
+        c.status = status;
+        if (u.role !== 'super_admin') {
+          u.is_active = status === 'ACTIVE' ? 1 : 0;
+        }
+      }
+      if (can_view_payments !== undefined) {
+        c.can_view_payments = can_view_payments ? 1 : 0;
+        u.permissions = { ...u.permissions, view_payments: Boolean(can_view_payments) };
+      }
+      if (new_password && String(new_password).trim().length >= 6) {
+        u.password_hash = hashPassword(String(new_password).trim());
+        u.updated_at = new Date().toISOString();
+      }
+    }
+    if (phoneVal) u.mobile = String(phoneVal).trim();
+    if (specialization !== undefined && String(specialization).trim()) c.specialization = String(specialization).trim();
     if (experience_years !== undefined && experience_years !== '') {
       const parsedExp = Number(experience_years);
       if (Number.isFinite(parsedExp) && parsedExp >= 0 && parsedExp <= 60) {
@@ -811,12 +745,12 @@ async function startServer() {
         c.age = Math.round(parsedAge);
       }
     }
-    if (post) c.post = String(post).trim().slice(0, 60);
-    if (certification) c.certification = String(certification).trim();
+    if (post !== undefined && String(post).trim()) c.post = String(post).trim().slice(0, 60);
+    if (certification !== undefined && String(certification).trim()) c.certification = String(certification).trim();
 
     if (cp) {
-      if (gmail) cp.gmail = String(gmail).trim();
-      if (contact_number) cp.contact_number = String(contact_number).trim();
+      if (mailVal && String(mailVal).trim()) cp.gmail = String(mailVal).trim();
+      if (phoneVal && String(phoneVal).trim()) cp.contact_number = String(phoneVal).trim();
       if (bio !== undefined) cp.bio = String(bio);
       if (achievements !== undefined) cp.achievements = String(achievements);
       if (address !== undefined) cp.address = String(address);
@@ -1045,14 +979,48 @@ async function startServer() {
     }
     const u = db.users.find((x) => x.id === st.user_id)!;
     const sp = db.student_profiles.find((x) => x.student_id === st.id);
-    const { full_name, mobile, dob, gender, address, emergency_contact, dominant_hand, assigned_coach_id, fee_plan_id, status } = req.body || {};
+    const {
+      full_name,
+      email,
+      mobile,
+      dob,
+      gender,
+      address,
+      emergency_contact,
+      dominant_hand,
+      assigned_coach_id,
+      fee_plan_id,
+      joining_date,
+      status,
+      new_password,
+    } = req.body || {};
 
     if (full_name) u.full_name = String(full_name).trim();
     if (mobile) u.mobile = String(mobile).trim();
     if (req.user!.role === 'super_admin') {
+      if (email && String(email).trim()) {
+        const cleanEmail = String(email).trim().toLowerCase();
+        const clash = db.users.some((x) => x.id !== u.id && x.email.toLowerCase() === cleanEmail);
+        if (!clash) {
+          u.email = cleanEmail;
+          if (sp) sp.gmail = cleanEmail;
+        }
+      }
       if (assigned_coach_id) st.assigned_coach_id = Number(assigned_coach_id);
-      if (fee_plan_id) st.fee_plan_id = Number(fee_plan_id);
-      if (status && ['ACTIVE', 'INACTIVE', 'SUSPENDED'].includes(status)) st.status = status;
+      if (fee_plan_id) {
+        const plan = db.fee_plans.find((f) => f.id === Number(fee_plan_id));
+        st.fee_plan_id = Number(fee_plan_id);
+        if (plan?.programme_id) st.programme_id = plan.programme_id;
+      }
+      if (joining_date) st.joining_date = String(joining_date).slice(0, 10);
+      if (status && ['ACTIVE', 'INACTIVE', 'SUSPENDED'].includes(status)) {
+        st.status = status;
+        u.is_active = status === 'ACTIVE' ? 1 : 0;
+      }
+      if (new_password && String(new_password).trim().length >= 6) {
+        u.password_hash = hashPassword(String(new_password).trim());
+        u.updated_at = new Date().toISOString();
+      }
     }
     if (sp) {
       if (dob !== undefined) sp.dob = dob || null;
@@ -1165,6 +1133,31 @@ async function startServer() {
       ip: req.ip,
     });
     res.status(201).json({ message: 'Training slot created.', slot_id: id });
+  });
+
+  app.put('/api/slots/:id', authenticate, authorizeRoles('coach', 'admin'), (req, res) => {
+    const db = getDb();
+    const slotId = Number(req.params.id);
+    const slot = db.training_slots.find((s) => s.id === slotId);
+    if (!slot) {
+      res.status(404).json({ error: 'Slot not found.' });
+      return;
+    }
+    if (req.user!.role === 'coach' && slot.coach_id !== req.user!.coach_id) {
+      res.status(403).json({ error: 'Cannot edit another coach slot.' });
+      return;
+    }
+    const { title, coach_id, court_name, available_days, start_time, end_time, max_capacity, is_active } = req.body || {};
+    if (title) slot.title = String(title).trim();
+    if (req.user!.role === 'super_admin' && coach_id) slot.coach_id = Number(coach_id);
+    if (court_name !== undefined) slot.court_name = String(court_name).trim() || slot.court_name;
+    if (available_days) slot.available_days = String(available_days).trim();
+    if (start_time) slot.start_time = String(start_time);
+    if (end_time) slot.end_time = String(end_time);
+    if (max_capacity !== undefined) slot.max_capacity = Math.max(1, Number(max_capacity) || slot.max_capacity);
+    if (is_active !== undefined) slot.is_active = is_active ? 1 : 0;
+    saveDb();
+    res.json({ message: 'Training slot updated.' });
   });
 
   app.delete('/api/slots/:id', authenticate, authorizeRoles('coach', 'admin'), (req, res) => {
@@ -1726,10 +1719,10 @@ async function startServer() {
         return;
       }
       const fullPath = resolveReceiptPath(rc.receipt_number);
-      if (!fs.existsSync(fullPath)) {
-        const st = db.students.find((s) => s.id === rc.student_id)!;
-        const su = db.users.find((u) => u.id === st.user_id)!;
-        const fp = db.fee_plans.find((f) => f.id === p.fee_plan_id);
+      const st = db.students.find((s) => s.id === rc.student_id);
+      const su = st ? db.users.find((u) => u.id === st.user_id) : null;
+      const fp = db.fee_plans.find((f) => f.id === p.fee_plan_id);
+      if (st && su) {
         await generateReceiptPDF({
           receipt_number: rc.receipt_number,
           transaction_id: p.transaction_id,
@@ -1794,9 +1787,32 @@ async function startServer() {
   });
 
   app.post('/api/admin/users', authenticate, requireSuperAdmin, (req, res) => {
-    const { role, full_name, email, mobile, password, specialization, can_view_payments, fee_plan_id, assigned_coach_id } = req.body || {};
-    if (!['coach', 'student', 'admin'].includes(role) || !full_name || !email || !mobile || !password) {
-      res.status(400).json({ error: 'Valid role, full name, email, mobile, and password are required.' });
+    const {
+      role,
+      full_name,
+      email,
+      mobile,
+      password,
+      specialization,
+      experience_years,
+      age,
+      post,
+      certification,
+      bio,
+      achievements,
+      address,
+      photo_url,
+      can_view_payments,
+      fee_plan_id,
+      assigned_coach_id,
+      dob,
+      gender,
+      emergency_contact,
+      dominant_hand,
+      joining_date,
+    } = req.body || {};
+    if (!['coach', 'student', 'admin'].includes(role) || !full_name || !email || !mobile || !password || String(password).length < 6) {
+      res.status(400).json({ error: 'Valid role, full name, email, mobile, and password (min 6 chars) are required.' });
       return;
     }
     const db = getDb();
@@ -1841,16 +1857,18 @@ async function startServer() {
 
     if (role === 'coach') {
       const coachId = nextId(db.coaches);
+      const parsedAge = Number(age);
+      const parsedExp = Number(experience_years);
       db.coaches.push({
         id: coachId,
         user_id: userId,
-        coach_code: `C-${String(full_name).trim().split(' ')[0].toUpperCase()}-${coachId}`,
+        coach_code: `PTA-${String(coachId).padStart(3, '0')}`,
         is_head_coach: 0,
-        specialization: specialization || 'Tennis Coaching',
-        experience_years: 3,
-        age: 30,
-        post: 'Tennis Coach',
-        certification: 'Certified Tennis Coach',
+        specialization: specialization ? String(specialization).trim().slice(0, 120) : 'Tennis Coaching',
+        experience_years: Number.isFinite(parsedExp) && parsedExp >= 0 ? Math.round(parsedExp) : 3,
+        age: Number.isFinite(parsedAge) && parsedAge >= 16 ? Math.round(parsedAge) : 30,
+        post: post ? String(post).trim().slice(0, 60) : 'Tennis Coach',
+        certification: certification ? String(certification).trim().slice(0, 120) : 'Certified Tennis Coach',
         can_view_payments: can_view_payments ? 1 : 0,
         status: 'ACTIVE',
         created_at: now,
@@ -1860,10 +1878,10 @@ async function startServer() {
         coach_id: coachId,
         gmail: emailClean,
         contact_number: String(mobile).trim(),
-        bio: '',
-        achievements: '',
-        photo_url: null,
-        address: 'Microtech Greenburg, Sector 86, Gurugram, Haryana',
+        bio: bio ? String(bio).slice(0, 600) : '',
+        achievements: achievements ? String(achievements).slice(0, 400) : '',
+        photo_url: sanitizeImageUrl(photo_url),
+        address: address ? String(address).trim() : 'Microtech Greenburg, Sector 86, Gurugram, Haryana',
         updated_at: now,
       });
     } else if (role === 'student') {
@@ -1876,22 +1894,43 @@ async function startServer() {
         assigned_coach_id: Number(assigned_coach_id) || 1,
         programme_id: plan?.programme_id || 1,
         fee_plan_id: plan?.id || 1,
-        joining_date: now.slice(0, 10),
+        joining_date: joining_date || now.slice(0, 10),
         status: 'ACTIVE',
         created_at: now,
       });
       db.student_profiles.push({
         id: nextId(db.student_profiles),
         student_id: studentId,
-        dob: null,
-        gender: null,
-        address: null,
-        emergency_contact: null,
+        dob: dob || null,
+        gender: gender || null,
+        address: address || null,
+        emergency_contact: emergency_contact || null,
         gmail: emailClean,
-        photo_url: null,
-        dominant_hand: 'RIGHT',
+        photo_url: sanitizeImageUrl(photo_url),
+        dominant_hand: dominant_hand === 'LEFT' ? 'LEFT' : 'RIGHT',
         updated_at: now,
       });
+      if (plan) {
+        db.payments.push({
+          id: nextId(db.payments),
+          transaction_id: `PATXN-${Date.now()}-${Math.floor(100 + Math.random() * 899)}`,
+          student_id: studentId,
+          fee_plan_id: plan.id,
+          amount: plan.amount,
+          payment_method: 'UPI',
+          upi_id: ACADEMY_UPI,
+          gateway_order_id: null,
+          gateway_payment_id: null,
+          gateway_signature: null,
+          payment_status: 'PENDING',
+          is_offline: 0,
+          recorded_by: req.user!.id,
+          billing_month: now.slice(0, 7),
+          notes: `${plan.plan_name} (${plan.days_per_week} days/week) — Admitted by Parveen Kumar`,
+          paid_at: null,
+          created_at: now,
+        });
+      }
     } else {
       db.admin.push({
         id: nextId(db.admin),
@@ -1915,7 +1954,138 @@ async function startServer() {
       details: `Created ${role} ${full_name} (${accountUid}).`,
       ip: req.ip,
     });
-    res.status(201).json({ message: `${role} account created successfully.`, account_uid: accountUid });
+    res.status(201).json({
+      message: `${role} account created successfully.`,
+      account_uid: accountUid,
+      email: emailClean,
+    });
+  });
+
+  app.delete('/api/admin/coaches/:coachId', authenticate, requireSuperAdmin, (req, res) => {
+    const db = getDb();
+    const coachId = Number(req.params.coachId);
+    const coach = db.coaches.find((c) => c.id === coachId);
+    if (!coach) {
+      res.status(404).json({ error: 'Coach not found.' });
+      return;
+    }
+    const user = db.users.find((u) => u.id === coach.user_id);
+    if (coach.is_head_coach === 1 || user?.role === 'super_admin') {
+      res.status(400).json({ error: 'Cannot delete the Head Coach / Super Admin account.' });
+      return;
+    }
+    const fallbackCoachId = db.coaches.find((c) => c.is_head_coach === 1)?.id || 1;
+    db.students.forEach((s) => {
+      if (s.assigned_coach_id === coachId) s.assigned_coach_id = fallbackCoachId;
+    });
+    db.training_slots.forEach((sl) => {
+      if (sl.coach_id === coachId) sl.coach_id = fallbackCoachId;
+    });
+    db.attendance.forEach((a) => {
+      if (a.coach_id === coachId) a.coach_id = fallbackCoachId;
+    });
+    db.student_progress.forEach((p) => {
+      if (p.coach_id === coachId) p.coach_id = fallbackCoachId;
+    });
+    db.coaches = db.coaches.filter((c) => c.id !== coachId);
+    db.coach_profiles = db.coach_profiles.filter((cp) => cp.coach_id !== coachId);
+    db.notifications = db.notifications.filter((n) => n.user_id !== coach.user_id);
+    db.users = db.users.filter((u) => u.id !== coach.user_id);
+    saveDb();
+    logActivity({
+      userId: req.user!.id,
+      actorName: req.user!.full_name,
+      actorRole: req.user!.role,
+      action: 'ADMIN_DELETED_COACH',
+      entityType: 'coaches',
+      entityId: coachId,
+      details: `Removed coach ${user?.full_name || coach.coach_code}.`,
+      ip: req.ip,
+    });
+    res.json({ message: 'Coach removed successfully.' });
+  });
+
+  app.delete('/api/admin/students/:studentId', authenticate, requireSuperAdmin, (req, res) => {
+    const db = getDb();
+    const studentId = Number(req.params.studentId);
+    const st = db.students.find((s) => s.id === studentId);
+    if (!st) {
+      res.status(404).json({ error: 'Student not found.' });
+      return;
+    }
+    const user = db.users.find((u) => u.id === st.user_id);
+    db.students = db.students.filter((s) => s.id !== studentId);
+    db.student_profiles = db.student_profiles.filter((sp) => sp.student_id !== studentId);
+    db.slot_bookings = db.slot_bookings.filter((b) => b.student_id !== studentId);
+    db.attendance = db.attendance.filter((a) => a.student_id !== studentId);
+    db.payments = db.payments.filter((p) => p.student_id !== studentId);
+    db.payment_receipts = db.payment_receipts.filter((r) => r.student_id !== studentId);
+    db.student_progress = db.student_progress.filter((p) => p.student_id !== studentId);
+    db.notifications = db.notifications.filter((n) => n.user_id !== st.user_id);
+    db.users = db.users.filter((u) => u.id !== st.user_id);
+    saveDb();
+    logActivity({
+      userId: req.user!.id,
+      actorName: req.user!.full_name,
+      actorRole: req.user!.role,
+      action: 'ADMIN_DELETED_STUDENT',
+      entityType: 'students',
+      entityId: studentId,
+      details: `Removed student ${user?.full_name || st.student_code}.`,
+      ip: req.ip,
+    });
+    res.json({ message: 'Student removed successfully.' });
+  });
+
+  app.delete('/api/admin/users/:userId', authenticate, requireSuperAdmin, (req, res) => {
+    const db = getDb();
+    const targetId = Number(req.params.userId);
+    if (targetId === req.user!.id) {
+      res.status(400).json({ error: 'Cannot delete your own Super Admin account.' });
+      return;
+    }
+    const u = db.users.find((x) => x.id === targetId);
+    if (!u) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    const coach = db.coaches.find((c) => c.user_id === targetId);
+    if (coach) {
+      const fallbackCoachId = db.coaches.find((c) => c.is_head_coach === 1)?.id || 1;
+      db.students.forEach((s) => {
+        if (s.assigned_coach_id === coach.id) s.assigned_coach_id = fallbackCoachId;
+      });
+      db.training_slots.forEach((sl) => {
+        if (sl.coach_id === coach.id) sl.coach_id = fallbackCoachId;
+      });
+      db.coaches = db.coaches.filter((c) => c.id !== coach.id);
+      db.coach_profiles = db.coach_profiles.filter((cp) => cp.coach_id !== coach.id);
+    }
+    const st = db.students.find((s) => s.user_id === targetId);
+    if (st) {
+      db.students = db.students.filter((s) => s.id !== st.id);
+      db.student_profiles = db.student_profiles.filter((sp) => sp.student_id !== st.id);
+      db.slot_bookings = db.slot_bookings.filter((b) => b.student_id !== st.id);
+      db.attendance = db.attendance.filter((a) => a.student_id !== st.id);
+      db.payments = db.payments.filter((p) => p.student_id !== st.id);
+      db.payment_receipts = db.payment_receipts.filter((r) => r.student_id !== st.id);
+      db.student_progress = db.student_progress.filter((p) => p.student_id !== st.id);
+    }
+    db.admin = db.admin.filter((a) => a.user_id !== targetId);
+    db.notifications = db.notifications.filter((n) => n.user_id !== targetId);
+    db.users = db.users.filter((x) => x.id !== targetId);
+    saveDb();
+    logActivity({
+      userId: req.user!.id,
+      actorName: req.user!.full_name,
+      actorRole: req.user!.role,
+      action: 'ADMIN_DELETED_USER',
+      entityType: 'users',
+      entityId: targetId,
+      details: `Deleted account ${u.full_name} (${u.account_uid}).`,
+      ip: req.ip,
+    });
+    res.json({ message: `Deleted account ${u.full_name}.` });
   });
 
   app.put('/api/admin/users/:userId/status', authenticate, requireSuperAdmin, (req, res) => {

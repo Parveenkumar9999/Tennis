@@ -17,7 +17,7 @@ import type { FeePlan, PaymentRecord, ReceiptRecord, StudentRecord, User } from 
 import { ModalDialog } from './DashboardShell.tsx';
 
 // ============================================================================
-// PAYMENTS VIEW (UPI 8506077343@fam + HMAC Verification + Offline Cash/UPI)
+// PAYMENTS VIEW (UPI + HMAC Verification + Offline Cash/UPI)
 // ============================================================================
 export const PaymentsView: React.FC<{
   token: string;
@@ -27,7 +27,7 @@ export const PaymentsView: React.FC<{
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
   const [students, setStudents] = useState<StudentRecord[]>([]);
-  const [academyUpi, setAcademyUpi] = useState('8506077343@fam');
+  const [academyUpi, setAcademyUpi] = useState('');
   const [payMethod, setPayMethod] = useState('UPI');
   const [selectedPlanId, setSelectedPlanId] = useState('1');
   const [paying, setPaying] = useState(false);
@@ -152,7 +152,9 @@ export const PaymentsView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div>
-          <p className="text-xs font-medium text-[#9AE600]">Official UPI: {academyUpi}</p>
+          <p className="text-xs font-medium text-[#9AE600]">
+            {academyUpi ? `Official UPI: ${academyUpi}` : 'UPI ID: Not configured yet'}
+          </p>
           <h1 className="mt-1 font-display text-4xl font-bold text-white">Fees & Payments</h1>
         </div>
         {user.role === 'super_admin' && (
@@ -198,7 +200,7 @@ export const PaymentsView: React.FC<{
               onChange={(e) => setPayMethod(e.target.value)}
               className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none"
             >
-              <option value="UPI">UPI ({academyUpi})</option>
+              <option value="UPI">{academyUpi ? `UPI (${academyUpi})` : 'UPI'}</option>
               <option value="GPAY">Google Pay</option>
               <option value="PHONEPE">PhonePe</option>
               <option value="PAYTM">Paytm</option>
@@ -274,7 +276,7 @@ export const PaymentsView: React.FC<{
           </select>
           <select value={offlineForm.payment_method} onChange={(e) => setOfflineForm({ ...offlineForm, payment_method: e.target.value })} className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none">
             <option value="CASH">Cash</option>
-            <option value="OFFLINE_UPI">Offline UPI ({academyUpi})</option>
+            <option value="OFFLINE_UPI">{academyUpi ? `Offline UPI (${academyUpi})` : 'Offline UPI'}</option>
           </select>
           <input value={offlineForm.notes} onChange={(e) => setOfflineForm({ ...offlineForm, notes: e.target.value })} placeholder="Notes (optional)" className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
           <button type="submit" className="w-full cursor-pointer rounded-md bg-[#9AE600] px-4 py-2.5 text-sm font-bold text-[#060D1A]">

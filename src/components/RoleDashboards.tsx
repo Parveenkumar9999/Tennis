@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Check, Copy, Eye, EyeOff, Lock, Trash2, UserPlus } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { apiRequest, formatINR } from '../api.ts';
 import type {
@@ -529,16 +530,34 @@ export const AdminDashboardView: React.FC<{
   const [addUserOpen, setAddUserOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<User | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showResetPw, setShowResetPw] = useState(false);
+  const [copiedCreds, setCopiedCreds] = useState(false);
+  const [createdCreds, setCreatedCreds] = useState<{
+    role: string;
+    name: string;
+    uid: string;
+    email: string;
+    password: string;
+  } | null>(null);
   const [userForm, setUserForm] = useState({
-    role: 'coach',
+    role: 'student',
     full_name: '',
     email: '',
     mobile: '',
     password: '',
+    post: 'Tennis Coach',
+    age: '30',
+    experience_years: '3',
     specialization: 'Tennis Coaching',
+    certification: 'Certified Tennis Coach',
     can_view_payments: false,
     fee_plan_id: '1',
+    dominant_hand: 'RIGHT',
+    emergency_contact: '',
+    address: '',
   });
   const [announceForm, setAnnounceForm] = useState({
     target_role: 'ALL',
@@ -568,6 +587,28 @@ export const AdminDashboardView: React.FC<{
   }
 
   const c = adminData.counts;
+
+  const openAdmitModal = (role: 'student' | 'coach' | 'admin') => {
+    setUserForm({
+      role,
+      full_name: '',
+      email: '',
+      mobile: '',
+      password: '',
+      post: role === 'coach' ? 'Tennis Coach' : '',
+      age: '30',
+      experience_years: '3',
+      specialization: 'Tennis Coaching',
+      certification: 'Certified Tennis Coach',
+      can_view_payments: false,
+      fee_plan_id: String(adminData.feePlans[0]?.id || 1),
+      dominant_hand: 'RIGHT',
+      emergency_contact: '',
+      address: '',
+    });
+    setShowNewPw(false);
+    setAddUserOpen(true);
+  };
 
   const toggleStatus = async (target: User) => {
     try {
@@ -601,11 +642,19 @@ export const AdminDashboardView: React.FC<{
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await apiRequest<{ message: string; account_uid: string }>('/admin/users', {
+      const res = await apiRequest<{ message: string; account_uid: string; email: string }>('/admin/users', {
         method: 'POST',
         token,
         body: JSON.stringify(userForm),
       });
+      setCreatedCreds({
+        role: userForm.role,
+        name: userForm.full_name,
+        uid: res.account_uid,
+        email: res.email,
+        password: userForm.password,
+      });
+      setCopiedCreds(false);
       onNotify(`${res.message} (${res.account_uid})`);
       setAddUserOpen(false);
       setUserForm({ ...userForm, full_name: '', email: '', mobile: '', password: '' });
@@ -640,11 +689,39 @@ export const AdminDashboardView: React.FC<{
         token,
         body: JSON.stringify({ new_password: newPassword }),
       });
-      onNotify(`Password reset for ${resetTarget.full_name}.`);
+      onNotify(`Password updated for ${resetTarget.full_name}.`);
       setResetTarget(null);
       setNewPassword('');
+      setShowResetPw(false);
     } catch (err) {
       onNotify((err as Error).message, 'error');
+    }
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!deleteTarget) return;
+    try {
+      await apiRequest(`/admin/users/${deleteTarget.id}`, {
+        method: 'DELETE',
+        token,
+      });
+      onNotify(`Removed account ${deleteTarget.full_name}.`);
+      setDeleteTarget(null);
+      load();
+    } catch (err) {
+      onNotify((err as Error).message, 'error');
+    }
+  };
+
+  const copyCreatedCreds = async () => {
+    if (!createdCreds) return;
+    const text = `PRO ACE TENNIS ACADEMY (${createdCreds.role.toUpperCase()})\nName: ${createdCreds.name}\nID: ${createdCreds.uid}\nEmail: ${createdCreds.email}\nPassword: ${createdCreds.password}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCreds(true);
+      onNotify('Login credentials copied!');
+    } catch {
+      onNotify('Could not copy automatically.', 'error');
     }
   };
 
@@ -653,23 +730,32 @@ export const AdminDashboardView: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <p className="text-xs font-medium text-[#9AE600]">Super Admin Command Center</p>
-          <h1 className="mt-1 font-display text-4xl font-bold text-white">Head Coach {user.full_name}</h1>
+          <h1 className="mt-1 font-display text-3xl font-bold text-white sm:text-4xl">Head Coach {user.full_name}</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Full management across coaches, students, slots, ₹2,500/₹3,000 fee plans, receipts, and database records.
+            Full control: admit or remove students &amp; coaches, edit every profile, manage slots, set passwords, and oversee fees.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setAddUserOpen(true)}
-            className="cursor-pointer rounded-md bg-[#9AE600] px-4 py-2 text-xs font-bold text-[#060D1A]"
+            onClick={() => openAdmitModal('student')}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#9AE600] px-3.5 py-2 text-xs font-bold text-[#060D1A]"
           >
-            Add Account
+            <UserPlus className="h-3.5 w-3.5" />
+            Admit Student
+          </button>
+          <button
+            type="button"
+            onClick={() => openAdmitModal('coach')}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#9AE600]/60 bg-[#9AE600]/10 px-3.5 py-2 text-xs font-bold text-[#9AE600] hover:bg-[#9AE600]/20"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            Admit Coach
           </button>
           <button
             type="button"
             onClick={() => setAnnounceOpen(true)}
-            className="cursor-pointer rounded-md border border-white/20 px-4 py-2 text-xs font-medium text-white hover:bg-white/10"
+            className="cursor-pointer rounded-md border border-white/20 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/10"
           >
             Send Announcement
           </button>
@@ -738,16 +824,22 @@ export const AdminDashboardView: React.FC<{
       </div>
 
       {/* User Controls */}
-      <div className="rounded-lg border border-white/10 bg-[#0B1526] p-6">
-        <h2 className="font-display text-2xl font-bold text-white">User Accounts & Permissions</h2>
+      <div className="rounded-lg border border-white/10 bg-[#0B1526] p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-bold text-white">User Accounts &amp; Permissions</h2>
+          <p className="text-[11px] text-slate-400">
+            Passwords are encrypted for safety — click <span className="text-amber-300">Reset PW</span> anytime to set a new password.
+          </p>
+        </div>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-white/10 text-xs text-slate-400">
               <tr>
                 <th className="py-2 pr-4 font-medium">UID</th>
                 <th className="py-2 pr-4 font-medium">Name</th>
                 <th className="py-2 pr-4 font-medium">Email</th>
                 <th className="py-2 pr-4 font-medium">Role</th>
+                <th className="py-2 pr-4 font-medium">Password</th>
                 <th className="py-2 pr-4 font-medium">Status</th>
                 <th className="py-2 font-medium">Actions</th>
               </tr>
@@ -759,14 +851,33 @@ export const AdminDashboardView: React.FC<{
                   <td className="py-2.5 pr-4 font-medium text-white">{u.full_name}</td>
                   <td className="py-2.5 pr-4 text-slate-300">{u.email}</td>
                   <td className="py-2.5 pr-4 text-xs capitalize text-slate-300">{u.role.replace('_', ' ')}</td>
+                  <td className="py-2.5 pr-4">
+                    <span className="inline-flex items-center gap-1 rounded bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
+                      <Lock className="h-3 w-3 text-[#9AE600]" />
+                      Encrypted
+                    </span>
+                  </td>
                   <td className={`py-2.5 pr-4 text-xs font-semibold ${u.is_active ? 'text-emerald-400' : 'text-red-400'}`}>
                     {u.is_active ? 'Active' : 'Inactive'}
                   </td>
                   <td className="py-2.5">
                     {u.id === user.id ? (
-                      <span className="text-xs text-slate-500">Protected</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-slate-500">Protected</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetTarget(u);
+                            setNewPassword('');
+                            setShowResetPw(false);
+                          }}
+                          className="cursor-pointer rounded border border-white/15 px-2 py-1 text-xs text-amber-300 hover:bg-amber-500/10"
+                        >
+                          Change PW
+                        </button>
+                      </div>
                     ) : (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={() => toggleStatus(u)}
@@ -776,7 +887,11 @@ export const AdminDashboardView: React.FC<{
                         </button>
                         <button
                           type="button"
-                          onClick={() => setResetTarget(u)}
+                          onClick={() => {
+                            setResetTarget(u);
+                            setNewPassword('');
+                            setShowResetPw(false);
+                          }}
                           className="cursor-pointer rounded border border-white/15 px-2 py-1 text-xs text-amber-300 hover:bg-amber-500/10"
                         >
                           Reset PW
@@ -790,6 +905,14 @@ export const AdminDashboardView: React.FC<{
                             {u.can_view_payments ? 'Hide Fees' : 'Allow Fees'}
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(u)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded border border-red-500/40 px-2 py-1 text-xs text-red-300 hover:bg-red-500/15"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Delete
+                        </button>
                       </div>
                     )}
                   </td>
@@ -818,57 +941,141 @@ export const AdminDashboardView: React.FC<{
         </div>
       </div>
 
-      {/* Add User Modal */}
-      <ModalDialog open={addUserOpen} title="Add New Account" onClose={() => setAddUserOpen(false)}>
-        <form onSubmit={handleAddUser} className="space-y-4">
+      {/* Add User / Admit Student or Coach Modal */}
+      <ModalDialog
+        open={addUserOpen}
+        title={userForm.role === 'coach' ? 'Admit New Coach' : userForm.role === 'student' ? 'Admit New Student' : 'Add Administrator'}
+        onClose={() => setAddUserOpen(false)}
+      >
+        <form onSubmit={handleAddUser} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs text-slate-400">Role</label>
+              <label className="mb-1 block text-xs text-slate-400">Account Role</label>
               <select
                 value={userForm.role}
                 onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
                 className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none"
               >
-                <option value="coach">Coach</option>
                 <option value="student">Student</option>
+                <option value="coach">Coach</option>
                 <option value="admin">Administrator</option>
               </select>
             </div>
             <input required placeholder="Full Name" value={userForm.full_name} onChange={(e) => setUserForm({ ...userForm, full_name: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
-            <input required placeholder="Mobile" value={userForm.mobile} onChange={(e) => setUserForm({ ...userForm, mobile: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
-            <input required type="email" placeholder="Email" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
-            <input required minLength={6} type="password" placeholder="Initial Password" value={userForm.password} onChange={(e) => setUserForm({ ...userForm, password: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+            <input required placeholder="Mobile Number" value={userForm.mobile} onChange={(e) => setUserForm({ ...userForm, mobile: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+            <input required type="email" placeholder="Email Address" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+            <div className="relative">
+              <input
+                required
+                minLength={6}
+                type={showNewPw ? 'text' : 'password'}
+                placeholder="Initial Password (min 6)"
+                value={userForm.password}
+                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 pr-10 text-sm text-white outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPw((v) => !v)}
+                aria-label={showNewPw ? 'Hide password' : 'Show password'}
+                className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+              >
+                {showNewPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
             {userForm.role === 'student' && (
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs text-slate-400">Monthly Fee Plan</label>
-                <select
-                  value={userForm.fee_plan_id}
-                  onChange={(e) => setUserForm({ ...userForm, fee_plan_id: e.target.value })}
-                  className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none"
-                >
-                  {adminData.feePlans.map((fp) => (
-                    <option key={fp.id} value={fp.id}>
-                      {fp.plan_name} — {formatINR(fp.amount)}/mo
-                    </option>
-                  ))}
+              <>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs text-slate-400">Monthly Fee Plan</label>
+                  <select
+                    value={userForm.fee_plan_id}
+                    onChange={(e) => setUserForm({ ...userForm, fee_plan_id: e.target.value })}
+                    className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none"
+                  >
+                    {adminData.feePlans.map((fp) => (
+                      <option key={fp.id} value={fp.id}>
+                        {fp.plan_name} — {formatINR(fp.amount)}/mo
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <select value={userForm.dominant_hand} onChange={(e) => setUserForm({ ...userForm, dominant_hand: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none">
+                  <option value="RIGHT">Right-Handed</option>
+                  <option value="LEFT">Left-Handed</option>
                 </select>
-              </div>
+                <input placeholder="Emergency Contact" value={userForm.emergency_contact} onChange={(e) => setUserForm({ ...userForm, emergency_contact: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+                <input placeholder="Address (optional)" value={userForm.address} onChange={(e) => setUserForm({ ...userForm, address: e.target.value })} className="sm:col-span-2 rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+              </>
             )}
             {userForm.role === 'coach' && (
-              <label className="sm:col-span-2 flex items-center gap-2 text-xs text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={userForm.can_view_payments}
-                  onChange={(e) => setUserForm({ ...userForm, can_view_payments: e.target.checked })}
-                />
-                Allow coach to view assigned students' fee payments
-              </label>
+              <>
+                <input placeholder="Post (e.g. Tennis Coach)" value={userForm.post} onChange={(e) => setUserForm({ ...userForm, post: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+                <input placeholder="Specialization" value={userForm.specialization} onChange={(e) => setUserForm({ ...userForm, specialization: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+                <input type="number" min={16} max={80} placeholder="Age" value={userForm.age} onChange={(e) => setUserForm({ ...userForm, age: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+                <input type="number" min={0} max={60} placeholder="Experience (Years)" value={userForm.experience_years} onChange={(e) => setUserForm({ ...userForm, experience_years: e.target.value })} className="rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+                <input placeholder="Certification" value={userForm.certification} onChange={(e) => setUserForm({ ...userForm, certification: e.target.value })} className="sm:col-span-2 rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none" />
+                <label className="sm:col-span-2 flex items-center gap-2 text-xs text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={userForm.can_view_payments}
+                    onChange={(e) => setUserForm({ ...userForm, can_view_payments: e.target.checked })}
+                  />
+                  Allow coach to view assigned students&apos; fee payments
+                </label>
+              </>
             )}
           </div>
           <button type="submit" className="w-full cursor-pointer rounded-md bg-[#9AE600] px-4 py-2.5 text-sm font-bold text-[#060D1A]">
             Create Account
           </button>
         </form>
+      </ModalDialog>
+
+      {/* Created Credentials Confirmation Modal */}
+      <ModalDialog open={Boolean(createdCreds)} title="Account Created — Save Credentials" onClose={() => setCreatedCreds(null)}>
+        {createdCreds && (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-300">
+              Share these login details with <strong className="text-white">{createdCreds.name}</strong>. For safety,
+              saved passwords stay encrypted and cannot be read back later — you can set a new one anytime using <strong className="text-amber-300">Reset PW</strong>.
+            </p>
+            <div className="space-y-2 rounded-md border border-[#9AE600]/35 bg-[#060D1A] p-4 font-mono text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Account ID</span>
+                <span className="font-bold text-[#9AE600]">{createdCreds.uid}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Role</span>
+                <span className="uppercase text-white">{createdCreds.role}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Email</span>
+                <span className="truncate text-white">{createdCreds.email}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-400">Password</span>
+                <span className="font-bold text-amber-300">{createdCreds.password}</span>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={copyCreatedCreds}
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#9AE600] px-4 py-2.5 text-xs font-bold text-[#060D1A]"
+              >
+                {copiedCreds ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copiedCreds ? 'Copied!' : 'Copy Details'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedCreds(null)}
+                className="cursor-pointer rounded-md border border-white/20 px-4 py-2.5 text-xs text-white hover:bg-white/10"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
       </ModalDialog>
 
       {/* Announcement Modal */}
@@ -891,29 +1098,69 @@ export const AdminDashboardView: React.FC<{
         </form>
       </ModalDialog>
 
-      {/* Reset Password Modal */}
+      {/* Reset Password Modal with Eye Toggle */}
       <ModalDialog
         open={Boolean(resetTarget)}
-        title={`Reset Password: ${resetTarget?.full_name || ''}`}
+        title={`Set New Password: ${resetTarget?.full_name || ''}`}
         onClose={() => {
           setResetTarget(null);
           setNewPassword('');
+          setShowResetPw(false);
         }}
       >
         <form onSubmit={handleResetPw} className="space-y-4">
-          <input
-            required
-            minLength={6}
-            type="password"
-            placeholder="New password (min 6 characters)"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 text-sm text-white outline-none"
-          />
+          <p className="text-xs text-slate-400">
+            Previous passwords stay encrypted for account safety. Enter a new password below and use the eye icon to verify it before saving.
+          </p>
+          <div className="relative">
+            <input
+              required
+              minLength={6}
+              type={showResetPw ? 'text' : 'password'}
+              placeholder="New password (min 6 characters)"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full rounded-md border border-white/15 bg-[#060D1A] px-3 py-2 pr-10 text-sm text-white outline-none focus:border-[#9AE600]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowResetPw((v) => !v)}
+              aria-label={showResetPw ? 'Hide password' : 'Show password'}
+              className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-white"
+            >
+              {showResetPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           <button type="submit" className="w-full cursor-pointer rounded-md bg-[#9AE600] px-4 py-2.5 text-sm font-bold text-[#060D1A]">
             Save New Password
           </button>
         </form>
+      </ModalDialog>
+
+      {/* Confirm Delete User Modal */}
+      <ModalDialog open={Boolean(deleteTarget)} title="Confirm Delete Account" onClose={() => setDeleteTarget(null)}>
+        <div className="space-y-4">
+          <p className="text-sm text-slate-300">
+            Permanently delete <strong className="text-white">{deleteTarget?.full_name}</strong> ({deleteTarget?.account_uid})?
+            This action removes their login and associated academy profile.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={confirmDeleteUser}
+              className="flex-1 cursor-pointer rounded-md bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-500"
+            >
+              Yes, Delete Account
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="cursor-pointer rounded-md border border-white/20 px-4 py-2 text-xs text-white hover:bg-white/10"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
       </ModalDialog>
     </div>
   );

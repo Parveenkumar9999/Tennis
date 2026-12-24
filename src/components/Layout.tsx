@@ -156,9 +156,8 @@ export const Footer: React.FC<{ onNavigate: (route: AppRoute) => void }> = ({ on
         </div>
         <p className="mt-3 leading-relaxed">
           High-performance coaching led by Head Coach & Super Admin{' '}
-          <span className="text-slate-200 font-medium">Parveen</span>.
+          <span className="text-slate-200 font-medium">Parveen Kumar</span>.
         </p>
-        <p className="mt-3 font-mono text-xs text-[#9AE600]">UPI: 8506077343@fam</p>
       </div>
       <div>
         <h4 className="mb-3 font-semibold text-white">Academy</h4>
@@ -194,11 +193,6 @@ export const Footer: React.FC<{ onNavigate: (route: AppRoute) => void }> = ({ on
             </button>
           </li>
           <li>
-            <button type="button" onClick={() => onNavigate('register-coach')} className="hover:text-white cursor-pointer">
-              Coach Registration
-            </button>
-          </li>
-          <li>
             <button type="button" onClick={() => onNavigate('login')} className="hover:text-white cursor-pointer">
               Portal Login
             </button>
@@ -214,7 +208,7 @@ export const Footer: React.FC<{ onNavigate: (route: AppRoute) => void }> = ({ on
         <h4 className="mb-3 font-semibold text-white">Contact</h4>
         <p>Microtech Greenburg, Sector 86</p>
         <p>Gurugram, Haryana</p>
-        <p className="mt-2 font-mono text-xs text-slate-300">+91 8506077343</p>
+        <p className="mt-2 font-mono text-xs text-slate-300">+91 99117 47408</p>
         <p className="text-xs">info@proacetennis.com</p>
       </div>
     </div>
@@ -226,7 +220,7 @@ export const Footer: React.FC<{ onNavigate: (route: AppRoute) => void }> = ({ on
 
 export const WhatsAppFloat: React.FC = () => (
   <a
-    href="https://wa.me/918506077343?text=Hello%20PRO%20ACE%20TENNIS%20ACADEMY,%20I%20would%20like%20to%20enquire%20about%20monthly%20tennis%20coaching."
+    href="https://wa.me/919911747408?text=Hello%20PRO%20ACE%20TENNIS%20ACADEMY,%20I%20would%20like%20to%20enquire%20about%20monthly%20tennis%20coaching."
     target="_blank"
     rel="noopener noreferrer"
     aria-label="WhatsApp Enquiry"

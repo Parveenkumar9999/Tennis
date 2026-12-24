@@ -18,7 +18,6 @@ import {
 } from './components/ManagementViews.tsx';
 import {
   AboutPage,
-  CoachRegisterPage,
   CoachesPublicPage,
   ContactPage,
   HomePage,
@@ -63,8 +62,8 @@ const EMPTY_OVERVIEW: PublicOverview = {
     },
   ],
   slots: [],
-  academyUpi: '8506077343@fam',
-  stats: { active_students: 3, active_coaches: 2, active_slots: 6 },
+  academyUpi: '',
+  stats: { active_students: 30, active_coaches: 2, active_slots: 6 },
 };
 
 const DASHBOARD_ROUTES = new Set<AppRoute>([
@@ -190,7 +189,12 @@ export default function App() {
             <StudentRegisterPage overview={overview} onAuth={handleAuth} onNavigate={navigate} onNotify={notify} />
           )}
           {route === 'register-coach' && (
-            <CoachRegisterPage onAuth={handleAuth} onNavigate={navigate} onNotify={notify} />
+            <LoginPage
+              prefillIdentifier={loginPrefill}
+              onAuth={handleAuth}
+              onNavigate={navigate}
+              onNotify={notify}
+            />
           )}
           <WhatsAppFloat />
         </main>

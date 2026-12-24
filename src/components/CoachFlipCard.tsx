@@ -179,7 +179,7 @@ export const CoachFlipCard: React.FC<CoachFlipCardProps> = ({ coach, onCoachLogi
   const displayAge = coach.age ?? fallbackMeta.age;
   const displayExp = `${coach.experience_years}+ Years`;
   const displayEmail = coach.gmail || coach.email || '';
-  const displayPhone = coach.contact_number || coach.mobile || '8506077343';
+  const displayPhone = coach.contact_number || coach.mobile || '99117 47408';
   const displayBio =
     coach.bio ||
     'I am a passionate Tennis Coach dedicated to helping players improve their skills, build confidence and achieve their goals. With professional training and a player-centric approach, I aim to bring out the best in every athlete.';

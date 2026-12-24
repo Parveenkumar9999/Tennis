@@ -288,11 +288,144 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+const PARVEEN_COACH_PHOTO = '/assets/aistudio/1786934228549_3e67527d.png';
+
+interface PdfStudentSeed {
+  name: string;
+  flat: string;
+  gender: 'MALE' | 'FEMALE';
+  mobile: string;
+  batchTime: string;
+  slotId: number;
+}
+
+const PDF_TENNIS_STUDENTS: PdfStudentSeed[] = [
+  // Batch 1: 3:00 - 4:00 PM
+  { name: 'Aruhi', flat: 'I-602', gender: 'FEMALE', mobile: '8527335643', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Atiksh', flat: 'D-404', gender: 'MALE', mobile: '7678396614', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Avyukt', flat: 'G-701', gender: 'FEMALE', mobile: '9999065958', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Dhariya', flat: 'F-503', gender: 'FEMALE', mobile: '9810733058', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Invaan', flat: 'N-401', gender: 'MALE', mobile: '9899149980', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Kian', flat: 'K-703', gender: 'MALE', mobile: '8168825005', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Krish', flat: 'C-1104', gender: 'MALE', mobile: '9891901826', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Pranjal', flat: 'F-501', gender: 'MALE', mobile: '8454893767', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  { name: 'Tarush', flat: 'D-703', gender: 'MALE', mobile: '9466314317', batchTime: '3:00 - 4:00 PM', slotId: 1 },
+  // Batch 2: 3:45 - 4:45 PM
+  { name: 'Atarv Singh', flat: 'J-603', gender: 'MALE', mobile: '8210063025', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Arana', flat: 'J-902', gender: 'FEMALE', mobile: '9958310199', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Atarv Gupta', flat: 'F-302', gender: 'MALE', mobile: '7291847767', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Prioska', flat: 'M-201', gender: 'FEMALE', mobile: '9999288232', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Khwaish', flat: 'C-203', gender: 'FEMALE', mobile: '9599149519', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Ardya', flat: 'G-804', gender: 'FEMALE', mobile: '8826094867', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Adwita', flat: 'B-401', gender: 'FEMALE', mobile: '9013844358', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  { name: 'Avyukt', flat: 'B-401', gender: 'MALE', mobile: '9013844358', batchTime: '3:45 - 4:45 PM', slotId: 2 },
+  // Batch 3: 4:30 - 5:30 PM
+  { name: 'Kiaan Joshi', flat: 'N-101', gender: 'MALE', mobile: '8800700299', batchTime: '4:30 - 5:30 PM', slotId: 3 },
+  { name: 'Adwita', flat: 'A-1301', gender: 'FEMALE', mobile: '8527058000', batchTime: '4:30 - 5:30 PM', slotId: 3 },
+  { name: 'Kostubh', flat: 'M-501', gender: 'MALE', mobile: '9899014337', batchTime: '4:30 - 5:30 PM', slotId: 3 },
+  { name: 'Prashi', flat: 'L-1102', gender: 'FEMALE', mobile: '8307228811', batchTime: '4:30 - 5:30 PM', slotId: 3 },
+  { name: 'Vedensh', flat: 'C-303', gender: 'MALE', mobile: '9654939866', batchTime: '4:30 - 5:30 PM', slotId: 3 },
+  { name: 'Vivan', flat: 'C-1203', gender: 'MALE', mobile: '9971880506', batchTime: '4:30 - 5:30 PM', slotId: 3 },
+  // Batch 4: 5:00 - 6:00 PM (duplicate Arav L-1202 merged with 5:20 - 6:10 PM)
+  { name: 'Arav', flat: 'L-1202', gender: 'MALE', mobile: '9582097665', batchTime: '5:00 - 6:00 PM / 5:20 - 6:10 PM', slotId: 4 },
+  { name: 'Divyan', flat: 'B-301', gender: 'MALE', mobile: '9167240192', batchTime: '5:00 - 6:00 PM', slotId: 4 },
+  { name: 'Naviya', flat: 'C-103', gender: 'FEMALE', mobile: '9049327207', batchTime: '5:00 - 6:00 PM', slotId: 4 },
+  { name: 'Avika', flat: 'L-804', gender: 'FEMALE', mobile: '9810386975', batchTime: '5:00 - 6:00 PM', slotId: 4 },
+  { name: 'Meher', flat: '', gender: 'FEMALE', mobile: '9971831745', batchTime: '5:00 - 6:00 PM', slotId: 4 },
+  { name: 'Mihir', flat: '', gender: 'MALE', mobile: '9971831745', batchTime: '5:00 - 6:00 PM', slotId: 4 },
+  { name: 'Shivay', flat: 'D-404', gender: 'MALE', mobile: '7678396614', batchTime: '5:00 - 6:00 PM', slotId: 4 },
+];
+
+function buildPdfStudentsData(
+  startUserId: number,
+  pwHash: () => string,
+  now: string,
+  headCoachId: number
+): {
+  users: DbUser[];
+  students: DbStudent[];
+  student_profiles: DbStudentProfile[];
+  slot_bookings: DbSlotBooking[];
+} {
+  const users: DbUser[] = [];
+  const students: DbStudent[] = [];
+  const student_profiles: DbStudentProfile[] = [];
+  const slot_bookings: DbSlotBooking[] = [];
+  const today = todayOffset(0);
+
+  PDF_TENNIS_STUDENTS.forEach((entry, idx) => {
+    const seq = idx + 1;
+    const userId = startUserId + idx;
+    const studentId = seq;
+    const code = `PAT-2025-${1000 + seq}`;
+    const nameSlug = entry.name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const flatSlug = entry.flat ? entry.flat.toLowerCase().replace(/[^a-z0-9]+/g, '') : `s${seq}`;
+    const email = `${nameSlug}.${flatSlug}@proacetennis.com`;
+    const address = entry.flat
+      ? `Flat ${entry.flat} · Batch ${entry.batchTime}`
+      : `Batch ${entry.batchTime}`;
+
+    users.push({
+      id: userId,
+      account_uid: code,
+      full_name: entry.name,
+      email,
+      mobile: entry.mobile,
+      password_hash: pwHash(),
+      role: 'student',
+      permissions: { book_slots: true, pay_fees: true },
+      is_active: 1,
+      last_login: null,
+      created_at: now,
+      updated_at: now,
+    });
+
+    students.push({
+      id: studentId,
+      user_id: userId,
+      student_code: code,
+      assigned_coach_id: headCoachId,
+      programme_id: 1,
+      fee_plan_id: 1,
+      joining_date: today,
+      status: 'ACTIVE',
+      created_at: now,
+    });
+
+    student_profiles.push({
+      id: studentId,
+      student_id: studentId,
+      dob: null,
+      gender: entry.gender,
+      address,
+      emergency_contact: entry.mobile,
+      gmail: email,
+      photo_url: null,
+      dominant_hand: 'RIGHT',
+      updated_at: now,
+    });
+
+    slot_bookings.push({
+      id: seq,
+      slot_id: entry.slotId,
+      student_id: studentId,
+      booking_date: today,
+      status: 'APPROVED',
+      remarks: entry.flat ? `Batch ${entry.batchTime} · Flat ${entry.flat}` : `Batch ${entry.batchTime}`,
+      approved_by: 1,
+      created_at: now,
+      updated_at: now,
+    });
+  });
+
+  return { users, students, student_profiles, slot_bookings };
+}
+
 function seedDatabase(): AcademyDatabase {
   const defaultPassword = process.env.DEFAULT_SEED_PASSWORD || 'ProAce@2025';
   const pwHash = () => hashPassword(defaultPassword);
   const now = nowIso();
-  const billingMonth = now.slice(0, 7);
+  const pdfRoster = buildPdfStudentsData(7, pwHash, now, 1);
 
   return {
     users: [
@@ -301,7 +434,7 @@ function seedDatabase(): AcademyDatabase {
         account_uid: 'ADM-001',
         full_name: 'Parveen Kumar',
         email: 'parveen@proacetennis.com',
-        mobile: '8506077343',
+        mobile: '99117 47408',
         password_hash: pwHash(),
         role: 'super_admin',
         permissions: {
@@ -335,48 +468,7 @@ function seedDatabase(): AcademyDatabase {
         created_at: now,
         updated_at: now,
       },
-      {
-        id: 7,
-        account_uid: 'PAT-2025-1001',
-        full_name: 'Aarav Sharma',
-        email: 'aarav.sharma@gmail.com',
-        mobile: '9876543210',
-        password_hash: pwHash(),
-        role: 'student',
-        permissions: { book_slots: true, pay_fees: true },
-        is_active: 1,
-        last_login: null,
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        id: 8,
-        account_uid: 'PAT-2025-1002',
-        full_name: 'Ananya Verma',
-        email: 'ananya.verma@gmail.com',
-        mobile: '9876543211',
-        password_hash: pwHash(),
-        role: 'student',
-        permissions: { book_slots: true, pay_fees: true },
-        is_active: 1,
-        last_login: null,
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        id: 9,
-        account_uid: 'PAT-2025-1003',
-        full_name: 'Rohan Mehta',
-        email: 'rohan.mehta@gmail.com',
-        mobile: '9876543212',
-        password_hash: pwHash(),
-        role: 'student',
-        permissions: { book_slots: true, pay_fees: true },
-        is_active: 1,
-        last_login: null,
-        created_at: now,
-        updated_at: now,
-      },
+      ...pdfRoster.users,
     ],
     admin: [
       {
@@ -424,10 +516,10 @@ function seedDatabase(): AcademyDatabase {
         id: 1,
         coach_id: 1,
         gmail: 'parveendeveloper1@gmail.com',
-        contact_number: '8506077343',
+        contact_number: '99117 47408',
         bio: 'I am a passionate Tennis Coach dedicated to helping players improve their skills, build confidence and achieve their goals. With professional training and a player-centric approach, I aim to bring out the best in every athlete.',
         achievements: 'Trained 100+ Students; Coached at National Level Tournaments; Expert in Modern Tennis Techniques',
-        photo_url: '/src/assets/images/coach_parveen_portrait_1798005332668.jpg',
+        photo_url: PARVEEN_COACH_PHOTO,
         address: 'Microtech Greenburg, Sector 86, Gurugram, Haryana',
         updated_at: now,
       },
@@ -519,79 +611,8 @@ function seedDatabase(): AcademyDatabase {
         created_at: now,
       },
     ],
-    students: [
-      {
-        id: 1,
-        user_id: 7,
-        student_code: 'PAT-2025-1001',
-        assigned_coach_id: 1,
-        programme_id: 2,
-        fee_plan_id: 2,
-        joining_date: '2025-01-10',
-        status: 'ACTIVE',
-        created_at: now,
-      },
-      {
-        id: 2,
-        user_id: 8,
-        student_code: 'PAT-2025-1002',
-        assigned_coach_id: 2,
-        programme_id: 1,
-        fee_plan_id: 1,
-        joining_date: '2025-02-01',
-        status: 'ACTIVE',
-        created_at: now,
-      },
-      {
-        id: 3,
-        user_id: 9,
-        student_code: 'PAT-2025-1003',
-        assigned_coach_id: 1,
-        programme_id: 1,
-        fee_plan_id: 1,
-        joining_date: '2025-02-15',
-        status: 'ACTIVE',
-        created_at: now,
-      },
-    ],
-    student_profiles: [
-      {
-        id: 1,
-        student_id: 1,
-        dob: '2009-05-14',
-        gender: 'MALE',
-        address: 'DLF Phase 4, Gurugram',
-        emergency_contact: '9876500001 (Father)',
-        gmail: 'aarav.sharma@gmail.com',
-        photo_url: null,
-        dominant_hand: 'RIGHT',
-        updated_at: now,
-      },
-      {
-        id: 2,
-        student_id: 2,
-        dob: '2011-08-22',
-        gender: 'FEMALE',
-        address: 'Sushant Lok 1, Gurugram',
-        emergency_contact: '9876500002 (Mother)',
-        gmail: 'ananya.verma@gmail.com',
-        photo_url: null,
-        dominant_hand: 'RIGHT',
-        updated_at: now,
-      },
-      {
-        id: 3,
-        student_id: 3,
-        dob: '2013-11-03',
-        gender: 'MALE',
-        address: 'Sector 21, Gurugram',
-        emergency_contact: '9876500003 (Father)',
-        gmail: 'rohan.mehta@gmail.com',
-        photo_url: null,
-        dominant_hand: 'LEFT',
-        updated_at: now,
-      },
-    ],
+    students: pdfRoster.students,
+    student_profiles: pdfRoster.student_profiles,
     training_slots: [
       {
         id: 1,
@@ -678,234 +699,18 @@ function seedDatabase(): AcademyDatabase {
         created_at: now,
       },
     ],
-    slot_bookings: [
-      {
-        id: 1,
-        slot_id: 1,
-        student_id: 1,
-        booking_date: todayOffset(0),
-        status: 'APPROVED',
-        remarks: 'Regular 5-Day Morning Batch',
-        approved_by: 1,
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        id: 2,
-        slot_id: 2,
-        student_id: 2,
-        booking_date: todayOffset(0),
-        status: 'APPROVED',
-        remarks: '3-Day Match Tactics',
-        approved_by: 2,
-        created_at: now,
-        updated_at: now,
-      },
-      {
-        id: 3,
-        slot_id: 3,
-        student_id: 3,
-        booking_date: todayOffset(1),
-        status: 'PENDING',
-        remarks: 'Evening foundation booking request',
-        approved_by: null,
-        created_at: now,
-        updated_at: now,
-      },
-    ],
-    attendance: [
-      {
-        id: 1,
-        student_id: 1,
-        slot_id: 1,
-        coach_id: 1,
-        attendance_date: todayOffset(-2),
-        status: 'PRESENT',
-        notes: 'Sharp first-serve consistency',
-        marked_by: 1,
-        created_at: now,
-      },
-      {
-        id: 2,
-        student_id: 1,
-        slot_id: 1,
-        coach_id: 1,
-        attendance_date: todayOffset(-1),
-        status: 'PRESENT',
-        notes: 'Completed 100 cross-court drills',
-        marked_by: 1,
-        created_at: now,
-      },
-      {
-        id: 3,
-        student_id: 2,
-        slot_id: 2,
-        coach_id: 2,
-        attendance_date: todayOffset(-1),
-        status: 'PRESENT',
-        notes: 'Strong backhand slice improvement',
-        marked_by: 2,
-        created_at: now,
-      },
-      {
-        id: 4,
-        student_id: 3,
-        slot_id: 3,
-        coach_id: 1,
-        attendance_date: todayOffset(-1),
-        status: 'LATE',
-        notes: 'Arrived 10 mins late',
-        marked_by: 1,
-        created_at: now,
-      },
-    ],
-    payments: [
-      {
-        id: 1,
-        transaction_id: 'PATXN-20250201-001',
-        student_id: 1,
-        fee_plan_id: 2,
-        amount: 3000,
-        payment_method: 'UPI',
-        upi_id: '8506077343@fam',
-        gateway_order_id: 'order_sample_001',
-        gateway_payment_id: 'pay_sample_001',
-        gateway_signature: 'verified_seed',
-        payment_status: 'SUCCESS',
-        is_offline: 0,
-        recorded_by: 7,
-        billing_month: billingMonth,
-        notes: '5 Days / Week Monthly Fee (₹3,000)',
-        paid_at: now,
-        created_at: now,
-      },
-      {
-        id: 2,
-        transaction_id: 'PATXN-20250205-002',
-        student_id: 2,
-        fee_plan_id: 1,
-        amount: 2500,
-        payment_method: 'GPAY',
-        upi_id: '8506077343@fam',
-        gateway_order_id: 'order_sample_002',
-        gateway_payment_id: 'pay_sample_002',
-        gateway_signature: 'verified_seed',
-        payment_status: 'SUCCESS',
-        is_offline: 0,
-        recorded_by: 8,
-        billing_month: billingMonth,
-        notes: '3 Days / Week Monthly Fee (₹2,500)',
-        paid_at: now,
-        created_at: now,
-      },
-      {
-        id: 3,
-        transaction_id: 'PATXN-20250210-003',
-        student_id: 3,
-        fee_plan_id: 1,
-        amount: 2500,
-        payment_method: 'CASH',
-        upi_id: null,
-        gateway_order_id: null,
-        gateway_payment_id: null,
-        gateway_signature: null,
-        payment_status: 'PENDING',
-        is_offline: 1,
-        recorded_by: 1,
-        billing_month: billingMonth,
-        notes: 'Pending 3 Days / Week Monthly Fee (₹2,500)',
-        paid_at: null,
-        created_at: now,
-      },
-    ],
-    payment_receipts: [
-      {
-        id: 1,
-        receipt_number: 'RCP-PAT-2025-0001',
-        payment_id: 1,
-        student_id: 1,
-        coach_name: 'Parveen',
-        amount: 3000,
-        pdf_path: '/receipts/RCP-PAT-2025-0001.pdf',
-        issued_at: now,
-      },
-      {
-        id: 2,
-        receipt_number: 'RCP-PAT-2025-0002',
-        payment_id: 2,
-        student_id: 2,
-        coach_name: 'Vinod',
-        amount: 2500,
-        pdf_path: '/receipts/RCP-PAT-2025-0002.pdf',
-        issued_at: now,
-      },
-    ],
-    student_progress: [
-      {
-        id: 1,
-        student_id: 1,
-        coach_id: 1,
-        assessment_date: todayOffset(0),
-        forehand_rating: 9,
-        backhand_rating: 8,
-        serve_rating: 9,
-        footwork_rating: 8,
-        stamina_rating: 9,
-        training_notes: 'Tournament-ready topspin forehand. Focus on second serve kick placement during 5-day sessions.',
-        created_at: now,
-      },
-      {
-        id: 2,
-        student_id: 2,
-        coach_id: 2,
-        assessment_date: todayOffset(0),
-        forehand_rating: 7,
-        backhand_rating: 7,
-        serve_rating: 6,
-        footwork_rating: 8,
-        stamina_rating: 7,
-        training_notes: 'Good footwork recovery. Aim for higher net clearance on cross-court backhands.',
-        created_at: now,
-      },
-      {
-        id: 3,
-        student_id: 3,
-        coach_id: 1,
-        assessment_date: todayOffset(0),
-        forehand_rating: 6,
-        backhand_rating: 5,
-        serve_rating: 5,
-        footwork_rating: 7,
-        stamina_rating: 7,
-        training_notes: 'Strong enthusiasm and movement. Working on continental grip for serves and volleys.',
-        created_at: now,
-      },
-    ],
+    slot_bookings: pdfRoster.slot_bookings,
+    attendance: [],
+    payments: [],
+    payment_receipts: [],
+    student_progress: [],
     notifications: [
       {
         id: 1,
         user_id: 1,
         title: 'PRO ACE TENNIS ACADEMY Ready',
-        message: 'Academy database initialized with 6 coaches and 3-day (₹2,500/mo) & 5-day (₹3,000/mo) fee plans.',
+        message: 'All 30 students from the academy list have been added under Head Coach Parveen Kumar.',
         type: 'ANNOUNCEMENT',
-        is_read: 0,
-        created_at: now,
-      },
-      {
-        id: 2,
-        user_id: 7,
-        title: 'Payment Verified & Receipt Ready',
-        message: 'Your 5 Days/Week monthly fee of ₹3,000.00 is confirmed. Receipt RCP-PAT-2025-0001 is ready.',
-        type: 'PAYMENT',
-        is_read: 0,
-        created_at: now,
-      },
-      {
-        id: 3,
-        user_id: 9,
-        title: 'Pending Fee Reminder',
-        message: 'Monthly fee of ₹2,500.00 (3 Days/Week plan) is pending. Pay via UPI 8506077343@fam.',
-        type: 'FEE_DUE',
         is_read: 0,
         created_at: now,
       },
@@ -914,12 +719,12 @@ function seedDatabase(): AcademyDatabase {
       {
         id: 1,
         user_id: 1,
-        actor_name: 'Parveen',
+        actor_name: 'Parveen Kumar',
         actor_role: 'super_admin',
-        action: 'SYSTEM_INITIALIZED',
-        entity_type: 'system',
-        entity_id: '1',
-        details: 'Initialized 16-table academy store with ₹2,500 (3-day) and ₹3,000 (5-day) monthly fee plans.',
+        action: 'PDF_ROSTER_IMPORTED_V1',
+        entity_type: 'students',
+        entity_id: '30',
+        details: 'Imported 30 students from TENNIS STUDENTS PDF under Parveen Kumar and removed old demo students.',
         ip_address: '127.0.0.1',
         created_at: now,
       },
@@ -996,6 +801,10 @@ export function getDb(): AcademyDatabase {
             u.full_name = 'Parveen Kumar';
             migrated = true;
           }
+          if (u && (!u.mobile || u.mobile === '8506077343')) {
+            u.mobile = '99117 47408';
+            migrated = true;
+          }
           const cp = dbCache.coach_profiles.find((x) => x.coach_id === coach.id);
           if (cp && cp.gmail === 'parveen@proacetennis.com') {
             cp.gmail = 'parveendeveloper1@gmail.com';
@@ -1003,6 +812,10 @@ export function getDb(): AcademyDatabase {
               'I am a passionate Tennis Coach dedicated to helping players improve their skills, build confidence and achieve their goals. With professional training and a player-centric approach, I aim to bring out the best in every athlete.';
             cp.achievements =
               'Trained 100+ Students; Coached at National Level Tournaments; Expert in Modern Tennis Techniques';
+            migrated = true;
+          }
+          if (cp && (!cp.contact_number || cp.contact_number === '8506077343')) {
+            cp.contact_number = '99117 47408';
             migrated = true;
           }
         } else if (coach.id === 2 || coach.coach_code === 'C-VINOD' || coach.coach_code === 'PTA-002') {
@@ -1134,6 +947,88 @@ export function getDb(): AcademyDatabase {
           },
         ];
         dbCache.training_slots = [...newDefaultSlots, ...customSlots];
+        migrated = true;
+      }
+
+      // Apply Parveen Kumar's new coach photo
+      const headCoach = (dbCache.coaches || []).find(
+        (c) => c.id === 1 || c.coach_code === 'PTA-001' || c.is_head_coach === 1
+      );
+      if (headCoach) {
+        const cp = (dbCache.coach_profiles || []).find((x) => x.coach_id === headCoach.id);
+        if (
+          cp &&
+          cp.photo_url !== PARVEEN_COACH_PHOTO &&
+          (!cp.photo_url || cp.photo_url.includes('coach_parveen_portrait'))
+        ) {
+          cp.photo_url = PARVEEN_COACH_PHOTO;
+          cp.updated_at = nowIso();
+          migrated = true;
+        }
+      }
+
+      // Clear removed UPI ID (8506077343@fam) from stored payments & notifications
+      for (const p of dbCache.payments || []) {
+        if (p.upi_id === '8506077343@fam') {
+          p.upi_id = null;
+          migrated = true;
+        }
+      }
+      for (const n of dbCache.notifications || []) {
+        if (n.message && n.message.includes('8506077343@fam')) {
+          n.message = n.message.replace(/\s*Pay via UPI 8506077343@fam\.?/gi, '').trim();
+          migrated = true;
+        }
+      }
+
+      // One-time import: remove all old students & load the 30 students from TENNIS_STUDENTS_82fd5edd.pdf under Parveen Kumar
+      const alreadyImported = (dbCache.activity_logs || []).some(
+        (log) => log.action === 'PDF_ROSTER_IMPORTED_V1'
+      );
+      if (!alreadyImported) {
+        const nowStamp = nowIso();
+        const defaultPassword = process.env.DEFAULT_SEED_PASSWORD || 'ProAce@2025';
+        const pwHash = () => hashPassword(defaultPassword);
+        const headCoachId = headCoach?.id || 1;
+
+        const oldStudentUserIds = new Set<number>([
+          ...(dbCache.students || []).map((s) => s.user_id),
+          ...(dbCache.users || []).filter((u) => u.role === 'student').map((u) => u.id),
+        ]);
+
+        // Keep all non-student accounts (Parveen Kumar, Vinod, any admins/coaches)
+        dbCache.users = (dbCache.users || []).filter((u) => !oldStudentUserIds.has(u.id));
+        dbCache.notifications = (dbCache.notifications || []).filter(
+          (n) => !oldStudentUserIds.has(n.user_id)
+        );
+        dbCache.students = [];
+        dbCache.student_profiles = [];
+        dbCache.slot_bookings = [];
+        dbCache.attendance = [];
+        dbCache.payments = [];
+        dbCache.payment_receipts = [];
+        dbCache.student_progress = [];
+
+        const maxUserId = dbCache.users.reduce((m, u) => Math.max(m, Number(u.id) || 0), 0);
+        const pdfRoster = buildPdfStudentsData(maxUserId + 1, pwHash, nowStamp, headCoachId);
+
+        dbCache.users.push(...pdfRoster.users);
+        dbCache.students = pdfRoster.students;
+        dbCache.student_profiles = pdfRoster.student_profiles;
+        dbCache.slot_bookings = pdfRoster.slot_bookings;
+
+        dbCache.activity_logs.unshift({
+          id: nextId(dbCache.activity_logs || []),
+          user_id: 1,
+          actor_name: 'Parveen Kumar',
+          actor_role: 'super_admin',
+          action: 'PDF_ROSTER_IMPORTED_V1',
+          entity_type: 'students',
+          entity_id: String(pdfRoster.students.length),
+          details: `Removed previous students and imported ${pdfRoster.students.length} students from TENNIS STUDENTS PDF under Parveen Kumar.`,
+          ip_address: '127.0.0.1',
+          created_at: nowStamp,
+        });
         migrated = true;
       }
 
