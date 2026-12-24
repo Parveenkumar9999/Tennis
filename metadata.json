@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "PRO ACE TENNIS ACADEMY",
+  "description": "Complete tennis academy management platform with role-based dashboards, slot booking, attendance tracking, ₹2,500/₹3,000 monthly fee plans, verified payments, PDF receipts, analytics, and database explorer.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

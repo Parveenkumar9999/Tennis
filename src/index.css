@@ -1,1 +1,82 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-navy-950: #060D1A;
+  --color-navy-900: #0B1526;
+  --color-navy-800: #112038;
+  --color-navy-700: #1A2F50;
+  --color-lime-optic: #9AE600;
+  --color-lime-deep: #78B800;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  background-color: #060D1A;
+  color: #F1F5F9;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #060D1A;
+}
+::-webkit-scrollbar-thumb {
+  background: #1A2F50;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #78B800;
+}
+
+/* 3D FUT Coach Flip Card Utilities */
+.perspective-1000 {
+  perspective: 1100px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+@keyframes coach-card-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-coach-countdown {
+  transform-origin: left center;
+  animation: coach-card-countdown 10s linear forwards;
+}
+
